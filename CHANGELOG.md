@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.53.0] - 2026-12-25
 
 - `batch` loaders with `presenter: false` receive the original objects,
   not the presented ones. See
