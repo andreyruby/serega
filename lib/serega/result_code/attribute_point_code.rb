@@ -18,7 +18,8 @@ class Serega
         super(point, index)
         @check_value = check_value
         value_code = point.attribute.value_code
-        @batch_code = value_code.batch("batch_#{index}", "SeregaAttributeValues::")
+        @object_code = point.plan.presenter ? "source.__getobj__" : "source"
+        @batch_code = value_code.batch(@object_code, "batch_#{index}", "SeregaAttributeValues::")
         @batches_variable = (point.batch_loaders.empty? || @batch_code) ? nil : "batches_#{index}"
         @callable_code = value_code.callable("callable_#{index}", @batches_variable || "nil", "SeregaAttributeValues::")
         @read_code = value_code.plain("SeregaAttributeValues::") || @callable_code || @batch_code
@@ -104,13 +105,15 @@ class Serega
       # Code that reads the value: the code of the plain value, the
       # callable or the loaded batch, or a SeregaAttribute#value call. The
       # code reads the `:const`, `:default` and formatter values from the
-      # constants of SeregaAttributeValues.
+      # constants of SeregaAttributeValues. A :batch attribute without :value
+      # finds its value by the id of the original object.
       def read_value_code
         read_code = @read_code
         return read_code if read_code
         return "attribute_#{@index}.value(source, context)" unless @batches_variable
 
-        "attribute_#{@index}.value(source, context, batches: #{@batches_variable})"
+        source_code = @point.attribute.value_callable ? "source" : @object_code
+        "attribute_#{@index}.value(#{source_code}, context, batches: #{@batches_variable})"
       end
     end
   end

@@ -52,9 +52,10 @@ Presenter methods run on a `SimpleDelegator` that wraps the serialized object:
 
 Objects are wrapped only when a serialized attribute needs the wrapper: it
 reads a presenter method, or it has a `:value` callable, a batch loader or a
-callable `:if` or `:unless` condition. Then these callables and batch loaders
-receive the wrapped objects, and preload handlers receive the original
-objects. With `attribute :email` added above, `only: [:email]` wraps nothing.
+callable `:if` or `:unless` condition. Then these callables receive the
+wrapped objects. Batch loaders and preload handlers always receive the
+original objects. With `attribute :email` added above, `only: [:email]` wraps
+nothing.
 
 ## Performance cost
 

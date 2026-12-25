@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "support/activerecord"
+
 RSpec.describe Serega do
   let(:serializer_class) { Class.new(described_class) }
 
@@ -237,6 +239,78 @@ RSpec.describe Serega do
       it "serializes the attribute of each serializer with its own loader" do
         expect(child_serializer.to_h(user)).to eq(likes_count: 100)
         expect(user_serializer.to_h(user)).to eq(likes_count: 10)
+      end
+    end
+
+    context "with a presenter that overrides the id" do
+      subject(:result) { user_serializer.to_h([user1, user2], context: {unit: "pts"}) }
+
+      let(:loaded) { [] }
+      let(:user1) { double(id: 1) }
+      let(:user2) { double(id: 2) }
+
+      let(:user_serializer) do
+        loaded_users = loaded
+        Class.new(Serega) do
+          config.base_serializer = Serega
+
+          batch(:score) do |users|
+            loaded_users.concat(users)
+            users.to_h { |user| [user.id, user.id * 10] }
+          end
+
+          attribute :id
+          attribute :score, batch: true
+          attribute :label, batch: :score, format: proc { |score, ctx| "#{score} #{ctx[:unit]}" }
+          attribute :title, batch: :score, value: proc { |user, batches:| "#{user.id}: #{batches[:score][user.__getobj__.id]}" }
+          attribute :caption, batch: :score, value: proc { |user, batches:| user.id }, format: proc { |id, ctx| "#{id} #{ctx[:unit]}" }
+
+          attribute :badge, batch: ->(users) { users.to_h { |user| [user.id, "badge #{user.id}"] } } do
+            attribute :name, method: :itself
+          end
+
+          presenter do
+            def id
+              "user-#{super}"
+            end
+          end
+        end
+      end
+
+      it "loads the batches with the original objects and finds the values by their ids" do
+        expect(result).to eq [
+          {id: "user-1", score: 10, label: "10 pts", title: "user-1: 10", caption: "user-1 pts", badge: {name: "badge 1"}},
+          {id: "user-2", score: 20, label: "20 pts", title: "user-2: 20", caption: "user-2 pts", badge: {name: "badge 2"}}
+        ]
+
+        expect(loaded).to match [equal(user1), equal(user2)]
+      end
+    end
+
+    context "with a presenter and a loader that queries ActiveRecord by the objects", :with_rollback do
+      subject(:result) { user_serializer.to_h([user1, user2]) }
+
+      let(:user1) { AR::User.create!(first_name: "Felonious") }
+      let(:user2) { AR::User.create!(first_name: "Lucy") }
+
+      let(:user_serializer) do
+        Class.new(Serega) do
+          attribute :first_name
+          attribute :saved_name, batch: ->(users) { AR::User.where(id: users).pluck(:id, :first_name).to_h }
+
+          presenter do
+            def first_name
+              super.upcase
+            end
+          end
+        end
+      end
+
+      it "finds the records" do
+        expect(result).to eq [
+          {first_name: "FELONIOUS", saved_name: "Felonious"},
+          {first_name: "LUCY", saved_name: "Lucy"}
+        ]
       end
     end
   end

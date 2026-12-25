@@ -787,7 +787,7 @@ UserSerializer.to_h(OpenStruct.new(first_name: "Felonious", last_name: "Gru", id
 ```
 
 `__getobj__` returns the wrapped object. `__ctx__` exposes the serialization
-context (see [Context][context]).
+context (see [Context][context]). Batch loaders receive the original objects.
 
 ---
 

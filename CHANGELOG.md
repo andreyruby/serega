@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Breaking:** with a presenter, batch loaders receive the original objects,
+  and the `:id` option of `:batch` is a method of the original object. Remove
+  `__getobj__` calls from loaders. See
+  [Batch Loading](docs/batch-loading.md#records-without-an-id).
 - `configure do |config| ... end` groups config settings in a block. See
   [Configuration](docs/configuration.md).
 

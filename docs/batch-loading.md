@@ -171,6 +171,16 @@ end
 For an ActiveRecord `belongs_to`, a [preload](preloads.md) does the same: it
 runs no query when every foreign key is `nil`.
 
+With a [presenter](presenter.md), loaders receive the original objects, and
+values are looked up by the id of the original object. A `:value` callable
+receives the wrapped object. When the presenter overrides `id`, read the
+original one there:
+
+```ruby
+attribute :likes_count, batch: true,
+  value: proc { |user, batches:| batches[:likes_count].fetch(user.__getobj__.id, 0) }
+```
+
 ## Loading relations in batches
 
 A loader can return records for a relation serializer:
