@@ -54,7 +54,10 @@ Objects are wrapped only when a serialized attribute needs the wrapper: it
 reads a presenter method, or it has a `:value` callable, a batch loader or a
 callable `:if` or `:unless` condition. Then these callables and batch loaders
 receive the wrapped objects, and preload handlers receive the original
-objects. With `attribute :email` added above, `only: [:email]` wraps nothing.
+objects. A batch loader with
+[`presenter: false`](batch-loading.md#loaders-and-presenters) receives
+the original objects too. With `attribute :email` added above, `only: [:email]`
+wraps nothing.
 
 ## Performance cost
 

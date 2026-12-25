@@ -35,11 +35,14 @@ class Serega
     attr_reader :pulls
 
     # Each source is wrapped in the presenter of the plan, when it has one,
-    # so value reading and batch loaders alike see presenters.
+    # so value reading and batch loaders alike see presenters. Preload
+    # handlers and batch loaders with `presenter: false` get the
+    # original sources.
     def initialize(run, plan, sources, pulls)
       @run = run
       @plan = plan
       @context = run.context
+      @original_sources = sources
       presenter = plan.presenter
       @sources = presenter ? sources.map { |source| presenter.new(source, @context) } : sources
       @pulls = pulls
@@ -97,21 +100,19 @@ class Serega
     end
 
     # Runs the preloads of all points with the serializer's preload handler.
-    # Preload handlers get the sources without presenters.
     def run_preloads
       points = plan.preload_points
       return if points.empty?
 
       serializer_class = plan.serializer_class
       handler = serializer_class.preload_with_handler
-      sources = plan.presenter ? @sources.map(&:__getobj__) : @sources
 
       points.each do |point|
         unless handler
           raise SeregaError, "The :preload option requires a preload handler\n(hint: register one with `preload_with`, or load the :activerecord_preloads plugin)"
         end
 
-        handler.call(sources, point.preloads)
+        handler.call(@original_sources, point.preloads)
       rescue => error
         SeregaUtils::SerializedAttributeError.call(error, point)
       end
@@ -142,15 +143,20 @@ class Serega
       names = point.batch_loaders
       return if names.empty?
 
-      inline_loader = point.attribute.inline_batch_loader
-      loaders = plan.serializer_class.batch_loaders
       loaded_batches = (@loaded_batches ||= {}.compare_by_identity)
       names.to_h do |name|
-        loader = inline_loader || loaders[name]
-        [name, loaded_batches[loader] ||= loader.load(@sources, @context)]
+        loader = point.batch_loader(name)
+        [name, loaded_batches[loader] ||= load_batch(loader)]
       end
     rescue => error
       SeregaUtils::SerializedAttributeError.call(error, point)
+    end
+
+    # Loads the values with the sources, or with the original sources for a
+    # loader with `presenter: false`
+    def load_batch(loader)
+      sources = loader.presenter? ? @sources : @original_sources
+      loader.load(sources, @context)
     end
   end
 end

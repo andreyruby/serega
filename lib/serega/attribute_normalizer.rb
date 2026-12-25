@@ -119,7 +119,7 @@ class Serega
       batch = batch_option
       return unless batch&.inline?
 
-      SeregaBatchLoader.new(name: name, block: batch.use)
+      SeregaBatchLoader.new(name: name, block: batch.use, presenter: batch.presenter != false)
     end
 
     # The :if, :unless, :if_value and :unless_value conditions, nil without

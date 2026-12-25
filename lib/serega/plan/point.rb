@@ -69,6 +69,12 @@ class Serega
         attribute.batch_loaders
       end
 
+      # Batch loader with the name: the inline loader of the attribute, or
+      # the named loader of the serializer
+      def batch_loader(name)
+        attribute.inline_batch_loader || plan.serializer_class.batch_loaders[name]
+      end
+
       # Attribute `conditional?`
       def conditional?
         attribute.conditional?

@@ -320,6 +320,9 @@ class Serega
     # objects, and the context as a second parameter or as the `:ctx`
     # keyword. It returns the values by object id. Subclasses inherit it.
     #
+    # - `presenter` - `false` gives the loader the original objects,
+    #   without the presenter
+    #
     # ```ruby
     # batch :likes_count, ->(users) { Like.where(user: users).group(:user_id).count }
     # batch(:rank) { |users, ctx:| Rank.for(users, ctx[:season]) }
@@ -329,11 +332,11 @@ class Serega
     #
     # See [Batch loading](https://github.com/andreyruby/serega/blob/master/docs/batch-loading.md).
     #
-    def batch(name, value = nil, &block)
+    def batch(name, value = nil, presenter: true, &block)
       check_unlocked
       raise SeregaError, "Batch loader must be defined with a callable value or block" if !value == !block
 
-      batch_loader = SeregaBatchLoader.new(name: name, block: value || block)
+      batch_loader = SeregaBatchLoader.new(name: name, block: value || block, presenter: presenter)
       batch_loaders[batch_loader.name] = batch_loader
     end
 
@@ -613,7 +616,7 @@ class Serega
 
       # Assign same batch loaders before the attributes that use them
       batch_loaders.each_value do |loader|
-        subclass.batch(loader.name, loader.block)
+        subclass.batch(loader.name, loader.block, presenter: loader.presenter?)
       end
 
       # Assign same attributes

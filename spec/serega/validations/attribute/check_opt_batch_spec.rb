@@ -101,6 +101,35 @@ RSpec.describe Serega::SeregaValidations::Attribute::CheckOptBatch do
     end
   end
 
+  context "with the :presenter option and an inline loader" do
+    let(:opts) { {batch: {use: proc {}, presenter: presenter}} }
+    let(:presenter) { false }
+
+    it "allows a boolean" do
+      expect { check }.not_to raise_error
+    end
+
+    context "when the value is not a boolean" do
+      let(:presenter) { nil }
+
+      it "raises an error" do
+        expect { check }
+          .to raise_error Serega::SeregaError, "Invalid option :presenter => nil. Must have a boolean value"
+      end
+    end
+  end
+
+  context "with the :presenter option and a named loader" do
+    let(:opts) { {batch: {use: :test_loader, presenter: false}} }
+
+    it "raises an error" do
+      expect { check }.to raise_error Serega::SeregaError, <<~ERR.strip
+        Option `batch.presenter` should not be used with a named loader
+        (hint: set it in the loader definition: `batch :name, loader, presenter: false`)
+      ERR
+    end
+  end
+
   context "with multiple loaders" do
     before do
       serializer.batch_loaders[:loader1] = proc {}
