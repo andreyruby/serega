@@ -31,10 +31,10 @@ class Serega
 
     def preset: (Symbol | String name, ?preset: preset_names?, ?only: fields?, ?with: fields?, ?except: fields?) -> preset_definition
 
-    def batch: (Symbol | String name, untyped loader) -> void
-             | (Symbol | String name) { (untyped objects) -> untyped } -> void
-             | (Symbol | String name) { (untyped objects, context context) -> untyped } -> void
-             | (Symbol | String name) { (untyped objects, ctx: context) -> untyped } -> void
+    def batch: (Symbol | String name, untyped loader, ?presenter: bool) -> void
+             | (Symbol | String name, ?presenter: bool) { (untyped objects) -> untyped } -> void
+             | (Symbol | String name, ?presenter: bool) { (untyped objects, context context) -> untyped } -> void
+             | (Symbol | String name, ?presenter: bool) { (untyped objects, ctx: context) -> untyped } -> void
 
     def formatter: (Symbol name, untyped formatter, ?allow_nil: bool) -> void
                  | (Symbol name, ?allow_nil: bool) { (untyped value) -> untyped } -> void

@@ -38,13 +38,14 @@ class Serega
       end
 
       # Code that reads the value of a :batch attribute without the :value
-      # option from the loaded batch, which `batch_variable` holds. nil for
+      # option from the loaded batch, which `batch_variable` holds.
+      # `object_code` gives the object whose id finds the value. nil for
       # other attributes.
-      def batch(batch_variable, constants_prefix)
+      def batch(object_code, batch_variable, constants_prefix)
         resolver = @value_block
         return unless resolver.is_a?(AttributeValueResolvers::Batch)
 
-        finish(resolver.batch_code("source", batch_variable), constants_prefix)
+        finish(resolver.batch_code(object_code, batch_variable), constants_prefix)
       end
 
       private

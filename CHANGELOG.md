@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `batch` loaders with `presenter: false` receive the original objects,
+  not the presented ones. See
+  [Loaders and presenters](docs/batch-loading.md#loaders-and-presenters).
 - `configure do |config| ... end` groups config settings in a block. See
   [Configuration](docs/configuration.md).
 

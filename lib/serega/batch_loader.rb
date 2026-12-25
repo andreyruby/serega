@@ -12,12 +12,19 @@ class Serega
     attr_reader :block
 
     # Initializes new batch loader
-    def initialize(name:, block:)
-      SeregaValidations::CheckBatchLoaderParams.new(name, block).validate
+    def initialize(name:, block:, presenter: true)
+      SeregaValidations::CheckBatchLoaderParams.new(name, block, presenter).validate
 
       @name = name.to_sym
       @block = block
+      @presenter = presenter
       @signature = SeregaUtils::MethodSignature.call(block, pos_limit: 2, keyword_args: [:ctx])
+    end
+
+    # Whether the loader gets the objects wrapped in the presenter, when the
+    # plan has one, or the original objects
+    def presenter?
+      @presenter
     end
 
     # Loads values for objects

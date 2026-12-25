@@ -239,5 +239,76 @@ RSpec.describe Serega do
         expect(user_serializer.to_h(user)).to eq(likes_count: 10)
       end
     end
+
+    context "with a presenter that overrides the id" do
+      subject(:result) { user_serializer.to_h(user, context: {unit: "pts"}) }
+
+      let(:loaded) { [] }
+      let(:user) { double(id: 1) }
+
+      let(:user_serializer) do
+        loaded_users = loaded
+        options = loader_options
+        Class.new(Serega) do
+          config.base_serializer = Serega
+
+          batch(:score, **options) do |users|
+            loaded_users.concat(users)
+            users.to_h { |user| [user.id, 10] }
+          end
+
+          attribute :score, batch: true
+          attribute :label, batch: :score, format: proc { |score, ctx| "#{score} #{ctx[:unit]}" }
+          attribute :caption, batch: :score, value: proc { |user, batches:| user.id }, format: proc { |id, ctx| "#{id} #{ctx[:unit]}" }
+
+          attribute :badge, batch: {use: ->(users) { users.to_h { |user| [user.id, "badge #{user.id}"] } }, **options} do
+            attribute :name, method: :itself
+          end
+
+          presenter do
+            def id
+              "user-#{super}"
+            end
+          end
+        end
+      end
+
+      context "with loaders without options" do
+        let(:loader_options) { {} }
+
+        it "loads the batches with the presented objects" do
+          expect(result).to eq(score: 10, label: "10 pts", caption: "user-1 pts", badge: {name: "badge user-1"})
+          expect(loaded).to contain_exactly(be_a(SimpleDelegator))
+        end
+      end
+
+      context "with loaders with presenter: false" do
+        let(:loader_options) { {presenter: false} }
+
+        it "loads the batches with the original objects and finds the values by their ids" do
+          expect(result).to eq(score: 10, label: "10 pts", caption: "user-1 pts", badge: {name: "badge 1"})
+          expect(loaded).to contain_exactly(equal(user))
+        end
+
+        it "gives the original objects to the loaders of a child serializer" do
+          expect(Class.new(user_serializer).to_h(user, only: :score)).to eq(score: 10)
+          expect(loaded).to contain_exactly(equal(user))
+        end
+      end
+    end
+
+    context "with presenter: false and no presenter" do
+      let(:user) { double(id: 1) }
+
+      let(:user_serializer) do
+        Class.new(Serega) do
+          attribute :score, batch: {use: ->(users) { users.to_h { |user| [user.id, 10] } }, presenter: false}
+        end
+      end
+
+      it "loads the batch with the objects" do
+        expect(user_serializer.to_h(user)).to eq(score: 10)
+      end
+    end
   end
 end

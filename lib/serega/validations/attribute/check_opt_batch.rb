@@ -20,14 +20,16 @@ class Serega
 
           private
 
-          # `true`, a loader name, a callable or a Hash with :use and :id
+          # `true`, a loader name, a callable or a Hash with :use, :id and
+          # :presenter
           def check_type(opts)
             batch = opts[:batch]
             return if batch == true || batch.is_a?(Symbol) || batch.is_a?(String) || batch.respond_to?(:call)
 
             Utils::CheckOptIsHash.call(opts, :batch)
-            Utils::CheckAllowedKeys.call(batch, %i[use id], :batch)
+            Utils::CheckAllowedKeys.call(batch, %i[use id presenter], :batch)
             check_id(batch)
+            check_presenter(batch)
           end
 
           def check_id(batch)
@@ -37,6 +39,10 @@ class Serega
             return if id_method_name.is_a?(Symbol) || id_method_name.is_a?(String)
 
             raise SeregaError, "Invalid batch option `:id` value, it can be a Symbol or a String"
+          end
+
+          def check_presenter(batch)
+            Utils::CheckOptIsBool.call(batch, :presenter)
           end
 
           # Checks the names as given, thus the error shows a String name as a String
@@ -52,6 +58,7 @@ class Serega
 
           def check_usage_with_other_params(opts, batch)
             use_id = !batch.id.nil?
+            use_presenter = !batch.presenter.nil?
             use_multiple = Array(batch.use).size > 1
             value_added = opts.key?(:value)
 
@@ -65,6 +72,10 @@ class Serega
 
             if use_id && value_added
               raise SeregaError, "Option `batch.id` should not be used when :value option provided directly"
+            end
+
+            if use_presenter && !batch.inline?
+              raise SeregaError, "Option `batch.presenter` should not be used with a named loader\n(hint: set it in the loader definition: `batch :name, loader, presenter: false`)"
             end
           end
         end

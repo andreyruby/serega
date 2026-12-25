@@ -34,6 +34,7 @@ run.
 - [Values for the current user](#values-for-the-current-user)
 - [Defaults and combined loaders](#defaults-and-combined-loaders)
 - [Records without an `id`](#records-without-an-id)
+- [Loaders and presenters](#loaders-and-presenters)
 - [Loading relations in batches](#loading-relations-in-batches)
 
 <!-- tocstop -->
@@ -170,6 +171,42 @@ end
 
 For an ActiveRecord `belongs_to`, a [preload](preloads.md) does the same: it
 runs no query when every foreign key is `nil`.
+
+## Loaders and presenters
+
+In a serializer with a [presenter](presenter.md), loaders receive the presented
+objects, as `:value` callables do. A loader can call presenter methods, and the
+ids it returns match the ids of the lookup.
+
+Some libraries check the class of an object and do not recognize a presented
+one. For example, ActiveRecord builds a wrong condition for
+`Image.where(resource: posts)`, without an error. Give such a loader the
+original objects with `presenter: false`:
+
+```ruby
+class PostSerializer < Serega
+  batch :images, ->(posts) { Image.where(resource: posts).group_by(&:resource_id) }, presenter: false
+
+  attribute :title
+  attribute :images, serializer: ImageSerializer, batch: true
+
+  presenter do
+    def title
+      super.upcase
+    end
+  end
+end
+```
+
+A loader given directly to the attribute takes the option in `batch:`:
+
+```ruby
+attribute :images, serializer: ImageSerializer, batch: {use: ImagesLoader, presenter: false}
+```
+
+The values of such a loader are looked up by the `id` of the original object. A
+`:value` callable still receives the presented object. If the presenter
+overrides `id`, read the original one there with `post.__getobj__.id`.
 
 ## Loading relations in batches
 

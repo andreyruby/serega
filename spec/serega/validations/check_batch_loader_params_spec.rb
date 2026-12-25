@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 RSpec.describe Serega::SeregaValidations::CheckBatchLoaderParams do
-  subject(:validate) { described_class.new(name, batch_loader).validate }
+  subject(:validate) { described_class.new(name, batch_loader, presenter).validate }
 
   let(:name) { :test_loader }
   let(:batch_loader) { proc { |objects| {} } }
+  let(:presenter) { true }
 
   describe "#validate" do
     context "with valid parameters" do
@@ -57,6 +58,23 @@ RSpec.describe Serega::SeregaValidations::CheckBatchLoaderParams do
         it "raises error" do
           expect { validate }.to raise_error(Serega::SeregaError, "Batch loader name must be a Symbol or String")
         end
+      end
+    end
+
+    context "with presenter: false" do
+      let(:presenter) { false }
+
+      it "does not raise error" do
+        expect { validate }.not_to raise_error
+      end
+    end
+
+    context "with presenter that is not a boolean" do
+      let(:presenter) { nil }
+
+      it "raises error" do
+        expect { validate }
+          .to raise_error(Serega::SeregaError, "Invalid option :presenter => nil. Must have a boolean value")
       end
     end
 
@@ -199,7 +217,7 @@ RSpec.describe Serega::SeregaValidations::CheckBatchLoaderParams do
   end
 
   describe "instance attributes" do
-    let(:validator) { described_class.new(name, batch_loader) }
+    let(:validator) { described_class.new(name, batch_loader, presenter) }
 
     it "exposes name attribute" do
       expect(validator.name).to eq(name)
@@ -207,6 +225,10 @@ RSpec.describe Serega::SeregaValidations::CheckBatchLoaderParams do
 
     it "exposes batch_loader attribute" do
       expect(validator.batch_loader).to eq(batch_loader)
+    end
+
+    it "exposes presenter attribute" do
+      expect(validator.presenter).to be true
     end
   end
 end

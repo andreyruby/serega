@@ -115,19 +115,19 @@ RSpec.describe Serega::SeregaAttribute::ValueCode do
   end
 
   describe "#batch" do
-    subject(:code) { Serega::SeregaAttribute.new(serializer_class, name: :name, opts: opts).value_code.batch("batch", "") }
+    subject(:code) { Serega::SeregaAttribute.new(serializer_class, name: :name, opts: opts).value_code.batch("source.__getobj__", "batch", "") }
 
     let(:opts) { {batch: proc { |users| users }} }
 
-    it "returns the code that reads the value from the loaded batch" do
-      expect(code).to eq "batch[source.id]"
+    it "returns the code that reads the value from the loaded batch by the id of the object" do
+      expect(code).to eq "batch[source.__getobj__.id]"
     end
 
     context "with the :default and :format options" do
       let(:opts) { {batch: proc { |users| users }, default: "Ann", format: proc { |name| name.upcase }} }
 
       it "returns the code that formats the value or the default" do
-        expect(code).to eq "FORMATTERS[:name].call((value = batch[source.id]).nil? ? DEFAULTS[:name] : value)"
+        expect(code).to eq "FORMATTERS[:name].call((value = batch[source.__getobj__.id]).nil? ? DEFAULTS[:name] : value)"
       end
     end
 

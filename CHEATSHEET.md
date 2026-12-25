@@ -393,6 +393,10 @@ attribute :comments_count, batch: :comments_count # named loader by name (same a
 attribute :comments_count, batch: {use: :comments_count, id: :uuid} # hash form, only for sub-options
 attribute :comments_count, batch: {use: ->(users) { Comment.where(user: users).group(:user_id).count }} # inline loader
 
+# With a presenter, the loader gets the original objects, not the presented ones
+batch :images, ->(posts) { Image.where(resource: posts).group_by(&:resource_id) }, presenter: false
+attribute :images, batch: {use: ImagesLoader, presenter: false} # inline loader
+
 # Multiple loaders — note the keyword is `batches:` (plural)
 attribute :total_likes, batch: {use: [:fb_likes, :tw_likes]},
   value: proc { |user, batches:| batches[:fb_likes][user.id] + batches[:tw_likes][user.id] }

@@ -12,16 +12,21 @@ class Serega
       # Validated batch_loader value or block
       attr_reader :batch_loader
 
+      # Validated presenter option
+      attr_reader :presenter
+
       # Instantiates batch loader params checker
-      def initialize(name, batch_loader)
+      def initialize(name, batch_loader, presenter)
         @name = name
         @batch_loader = batch_loader
+        @presenter = presenter
       end
 
       # Checks batch loader parameters
       def validate
         check_name
         check_loader
+        check_presenter
       end
 
       private
@@ -42,6 +47,10 @@ class Serega
       def check_batch_loader_args
         signature = SeregaUtils::MethodSignature.call(batch_loader, pos_limit: 2, keyword_args: [:ctx])
         raise SeregaError, arguments_error unless %w[1 2 1_ctx].include?(signature)
+      end
+
+      def check_presenter
+        Utils::CheckOptIsBool.call({presenter: presenter}, :presenter)
       end
 
       def name_type_error
